@@ -93,3 +93,31 @@ export class LikeRecord {
     @CreateDateColumn({ comment: "创建时间" })
     createdAt: Date;
 }
+
+@ExtensionEntity()
+export class UserPreference {
+    @PrimaryGeneratedColumn("uuid")
+    id: string;
+
+    @Index("uq_pref_user", ["userId"], { unique: true })
+    @Column({ type: "uuid", comment: "用户ID" })
+    userId: string;
+
+    /**
+     * Channel: female (女频) / male (男频)
+     */
+    @Column({ type: "varchar", length: 10, default: "female", comment: "频道" })
+    gender: string;
+
+    /**
+     * Selected preference tags (角色/题材/情节/风格)
+     */
+    @Column({ type: "jsonb", default: [], comment: "偏好标签" })
+    tags: string[];
+
+    @CreateDateColumn({ comment: "创建时间" })
+    createdAt: Date;
+
+    @UpdateDateColumn({ comment: "更新时间" })
+    updatedAt: Date;
+}

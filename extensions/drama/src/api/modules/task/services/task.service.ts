@@ -255,6 +255,33 @@ export class TaskService extends BaseService<TaskConfig> {
         });
     }
 
+    /**
+     * One-time reward for enabling notification permission (+100 coins).
+     * Idempotent via a task_record row with a fixed code.
+     */
+    async notificationReward(userId: string) {
+        const code = "notification_reward";
+        const existing = await this.taskRecordRepository.findOneBy({ userId, taskCode: code });
+        if (existing) {
+            throw HttpErrorFactory.badRequest("奖励已领取");
+        }
+        const record = this.taskRecordRepository.create({
+            userId,
+            taskCode: code,
+            progress: 1,
+            completedAt: new Date(),
+            rewardedAt: new Date(),
+        });
+        await this.dataSource.transaction(async (em) => {
+            await em.insert(TaskRecord, record);
+            await this.billingService.addUserPower(
+                { userId, amount: 100, remark: "开启通知奖励" },
+                em,
+            );
+        });
+        return { reward: 100 };
+    }
+
     // ---------------- console ----------------
 
     async listConfigs() {

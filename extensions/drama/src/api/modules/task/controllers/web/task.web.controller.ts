@@ -47,4 +47,12 @@ export class TaskWebController extends BaseController {
     async claim(@Playground() user: UserPlayground, @Body("code") code: string) {
         return this.taskService.claim(user.id, code);
     }
+
+    /**
+     * One-time reward for enabling notification permission (+100 coins)
+     */
+    @Post("notify-reward")
+    async notifyReward(@Playground() user: UserPlayground) {
+        return this.taskService.notificationReward(user.id);
+    }
 }
