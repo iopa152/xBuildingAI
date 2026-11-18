@@ -17,6 +17,7 @@ import {
     SelectValue,
 } from "@buildingai/ui/components/ui/select";
 import { Spinner } from "@buildingai/ui/components/ui/spinner";
+import { Switch } from "@buildingai/ui/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@buildingai/ui/components/ui/tabs";
 import { Textarea } from "@buildingai/ui/components/ui/textarea";
 import { type ReactNode, useEffect, useState } from "react";
@@ -40,6 +41,7 @@ const defaultForm: CreateDramaParams = {
     contentType: 1,
     complete: false,
     featured: false,
+    inRecommend: true,
     hot: false,
     isNew: false,
     rising: false,
@@ -135,6 +137,7 @@ export function DramaFormDialog({ open, onOpenChange, dramaId, onSaved }: DramaF
                 contentType: drama.contentType ?? 1,
                 complete: drama.complete,
                 featured: drama.featured,
+                inRecommend: drama.inRecommend !== false,
                 hot: drama.hot ?? false,
                 isNew: drama.isNew ?? false,
                 rising: drama.rising ?? false,
@@ -534,6 +537,20 @@ export function DramaFormDialog({ open, onOpenChange, dramaId, onSaved }: DramaF
                                                     <span className={flag.color}>{flag.label}</span>
                                                 </label>
                                             ))}
+                                        </div>
+                                        <div className="flex items-center justify-between rounded-md border border-dashed px-4 py-3">
+                                            <div className="space-y-0.5">
+                                                <div className="text-sm font-medium">加入推荐</div>
+                                                <p className="text-muted-foreground text-xs">
+                                                    开启后该剧将进入 LightFM 推荐池（首页"为你推荐"）；关闭则不再参与个性化推荐
+                                                </p>
+                                            </div>
+                                            <Switch
+                                                checked={form.inRecommend !== false}
+                                                onCheckedChange={(checked) =>
+                                                    setForm({ ...form, inRecommend: checked })
+                                                }
+                                            />
                                         </div>
                                     </div>
 

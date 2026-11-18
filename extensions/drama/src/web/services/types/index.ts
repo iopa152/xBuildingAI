@@ -47,6 +47,7 @@ export interface Drama {
     contentType: number;
     complete: boolean;
     featured: boolean;
+    inRecommend: boolean;
     hot: boolean;
     isNew: boolean;
     rising: boolean;
@@ -75,6 +76,7 @@ export interface CreateDramaParams {
     contentType?: number;
     complete?: boolean;
     featured?: boolean;
+    inRecommend?: boolean;
     hot?: boolean;
     isNew?: boolean;
     rising?: boolean;

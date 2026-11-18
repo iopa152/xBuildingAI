@@ -62,6 +62,13 @@ export class CreateDramaDto {
     @IsOptional()
     featured?: boolean;
 
+    /**
+     * 是否加入 LightFM 推荐池
+     */
+    @IsBoolean()
+    @IsOptional()
+    inRecommend?: boolean;
+
     @IsBoolean()
     @IsOptional()
     hot?: boolean;
@@ -168,6 +175,13 @@ export class UpdateDramaDto {
     @IsBoolean()
     @IsOptional()
     featured?: boolean;
+
+    /**
+     * 是否加入 LightFM 推荐池
+     */
+    @IsBoolean()
+    @IsOptional()
+    inRecommend?: boolean;
 
     @IsBoolean()
     @IsOptional()

@@ -87,6 +87,12 @@ export class Drama {
     featured: boolean;
 
     /**
+     * Included in LightFM recommendation pool (加入推荐)
+     */
+    @Column({ type: "boolean", default: true, comment: "是否加入推荐" })
+    inRecommend: boolean;
+
+    /**
      * Content type: 1 live-action, 2 anime, 3 AI generated
      */
     @Column({ type: "int", default: 1, comment: "内容类型" })
