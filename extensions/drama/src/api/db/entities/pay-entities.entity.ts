@@ -144,6 +144,12 @@ export class CoinOrder {
     vipDays: number;
 
     /**
+     * VIP package purchased when orderType = vip
+     */
+    @Column({ type: "uuid", nullable: true, comment: "VIP套餐ID" })
+    vipPackageId?: string;
+
+    /**
      * Paid amount in smallest currency unit (cents)
      */
     @Column({ type: "int", comment: "支付金额(分)" })

@@ -211,6 +211,20 @@ export class DramaService extends BaseService<Drama> {
         await this.dramaRepository.increment({ id }, "viewCount", 1);
     }
 
+    /**
+     * Published dramas by ids, preserving the caller's ranking order
+     * (used by the LightFM "for-you" endpoint).
+     */
+    async findByIdsPreservingOrder(ids: string[]): Promise<Drama[]> {
+        if (!ids.length) return [];
+        const rows = await this.dramaRepository.find({
+            where: { id: In(ids), status: DramaStatus.PUBLISHED },
+            relations: { categories: true },
+        });
+        const byId = new Map(rows.map((r) => [r.id, r]));
+        return ids.map((id) => byId.get(id)).filter((r): r is Drama => Boolean(r));
+    }
+
     private async findCategoriesOrFail(ids: string[]): Promise<DramaCategory[]> {
         const categories = await this.categoryRepository.find({
             where: { id: In(ids) },

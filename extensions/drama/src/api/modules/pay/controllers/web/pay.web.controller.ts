@@ -3,6 +3,7 @@ import { ExtensionWebController } from "@buildingai/core/decorators";
 import { type UserPlayground } from "@buildingai/db";
 import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
+import { HttpErrorFactory } from "@buildingai/errors";
 import { Body, Get, Headers, Post, Query, Req } from "@nestjs/common";
 import type { Request } from "express";
 
@@ -38,6 +39,20 @@ export class PayWebController extends BaseController {
     }
 
     /**
+     * Enabled cash channels for the VIP subscription page
+     */
+    @Get("channels")
+    @Public()
+    async channels() {
+        const stripe = await this.payService.getConfig();
+        const paymongo = await this.paymongoService.getConfig();
+        return {
+            stripe: Boolean(stripe?.enabled && stripe.secretKey),
+            paymongo: Boolean(paymongo?.enabled),
+        };
+    }
+
+    /**
      * Coin tiers for the recharge page
      */
     @Get("packages")
@@ -55,6 +70,24 @@ export class PayWebController extends BaseController {
             return this.paymongoService.createOrder(user.id, dto);
         }
         return this.payService.createOrder(user.id, dto);
+    }
+
+    /**
+     * VIP cash subscription order (Stripe USD / PayMongo PHP), returns the
+     * hosted checkout url; webhook completion grants the membership.
+     */
+    @Post("vip-order")
+    async createVipOrder(
+        @Playground() user: UserPlayground,
+        @Body() dto: { packageId: string; channel?: "stripe" | "paymongo"; promoCode?: string },
+    ) {
+        if (!dto?.packageId) {
+            throw HttpErrorFactory.badRequest("缺少套餐ID");
+        }
+        if (dto.channel === "paymongo") {
+            return this.paymongoService.createVipOrder(user.id, dto);
+        }
+        return this.payService.createVipOrder(user.id, dto);
     }
 
     /**

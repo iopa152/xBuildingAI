@@ -371,6 +371,73 @@ export class PayService extends BaseService<CoinOrder> {
     // ---------------- order ----------------
 
     /**
+     * VIP cash subscription: checkout session for a vip_package.
+     * Webhook completion grants membership via completeOrder's vip branch.
+     */
+    async createVipOrder(
+        userId: string,
+        params: { packageId: string; promoCode?: string },
+    ): Promise<{ orderNo: string; checkoutUrl: string; sessionId: string }> {
+        const pkg = await this.vipPackageRepository().findOneBy({
+            id: params.packageId,
+            enabled: true,
+        });
+        if (!pkg) throw HttpErrorFactory.notFound("VIP套餐不存在或已下架");
+        const price = Number(pkg.price ?? 0);
+        if (!Number.isFinite(price) || price <= 0) {
+            throw HttpErrorFactory.badRequest("该套餐暂不支持现金购买");
+        }
+
+        const config = await this.requireEnabledConfig();
+        const currency = "usd";
+        const amount = Math.round(price * 100);
+        const orderNo = `HV${Date.now()}${Math.floor(Math.random() * 1000)}`;
+
+        await this.orderRepository.save(
+            this.orderRepository.create({
+                orderNo,
+                userId,
+                orderType: "vip",
+                vipPackageId: pkg.id,
+                vipDays: pkg.days,
+                coins: 0,
+                amount,
+                currency,
+                promoCode: params.promoCode?.slice(0, 32),
+                status: CoinOrderStatus.PENDING,
+            }),
+        );
+
+        const base = process.env.APP_DOMAIN || "http://localhost:4090";
+        const form = new URLSearchParams();
+        form.set("mode", "payment");
+        form.set("success_url", absolute(base, config.successUrl || "/"));
+        form.set("cancel_url", absolute(base, config.cancelUrl || "/"));
+        form.set("client_reference_id", orderNo);
+        form.set("metadata[orderNo]", orderNo);
+        form.set("line_items[0][quantity]", "1");
+        form.set("line_items[0][price_data][currency]", currency);
+        form.set("line_items[0][price_data][unit_amount]", String(amount));
+        form.set(
+            "line_items[0][price_data][product_data][name]",
+            `VIP Membership ${pkg.days} days`,
+        );
+
+        const session = await this.stripeRequest(
+            config,
+            "POST",
+            "/v1/checkout/sessions",
+            form,
+        ).catch((err) => {
+            this.logger.error(`stripe vip session failed: ${err.message}`);
+            throw HttpErrorFactory.badRequest(`Stripe 下单失败: ${err.message}`);
+        });
+
+        await this.orderRepository.update({ orderNo }, { sessionId: session.id });
+        return { orderNo, checkoutUrl: session.url, sessionId: session.id };
+    }
+
+    /**
      * Create a coin order and a Stripe Checkout Session; returns the hosted
      * checkout url for the H5 to redirect to.
      */
@@ -508,14 +575,30 @@ export class PayService extends BaseService<CoinOrder> {
             const order = await em.findOneBy(CoinOrder, { orderNo });
             if (!order) return;
 
-            await this.billingService.addUserPower(
-                {
-                    userId: order.userId,
-                    amount: order.coins,
-                    remark: `金币充值 ${order.orderNo}`,
-                },
-                em,
-            );
+            if (order.orderType === "vip") {
+                // VIP cash subscription: grant membership instead of coins.
+                // No coin rebate (no coin credit); CAPI Purchase still fires.
+                await this.distributionService.grantVip(
+                    order.userId,
+                    order.vipPackageId ?? "",
+                    order.vipDays,
+                );
+            } else {
+                await this.billingService.addUserPower(
+                    {
+                        userId: order.userId,
+                        amount: order.coins,
+                        remark: `金币充值 ${order.orderNo}`,
+                    },
+                    em,
+                );
+
+                // fire-and-forget: 3-level distribution rebate on the credited
+                // coins (inside the tx scope; onPaidOrder swallows its own errors)
+                await this.distributionService
+                    .onPaidOrder(order.userId, orderNo, order.coins)
+                    .catch(() => undefined);
+            }
 
             // fire-and-forget: server-side Purchase CAPI on real payment
             if (order.promoCode) {

@@ -6,7 +6,7 @@ import { DataSource, Repository } from "@buildingai/db/typeorm";
 import { HttpErrorFactory } from "@buildingai/errors";
 import { Injectable, Logger } from "@nestjs/common";
 
-import { CoinOrder, CoinOrderStatus } from "../../../db/entities/pay-entities.entity";
+import { CoinOrder, CoinOrderStatus, VipPackage } from "../../../db/entities/pay-entities.entity";
 import { PaymongoConfig } from "../../../db/entities/paymongo-config.entity";
 import { PayService } from "./pay.service";
 
@@ -119,6 +119,83 @@ export class PaymongoService extends BaseService<PaymongoConfig> {
             throw HttpErrorFactory.badRequest("PayMongo 未返回收银台地址");
         }
         return { orderNo, checkoutUrl };
+    }
+
+    /**
+     * VIP cash subscription via PayMongo (PHP centavos). Webhook completion
+     * grants membership through PayService.completeOrder's vip branch.
+     */
+    async createVipOrder(
+        userId: string,
+        params: { packageId: string; promoCode?: string },
+    ): Promise<{ orderNo: string; checkoutUrl: string }> {
+        const pkg = await this.vipPackageRepository().findOneBy({
+            id: params.packageId,
+            enabled: true,
+        });
+        if (!pkg) throw HttpErrorFactory.notFound("VIP套餐不存在或已下架");
+        const phpPrice = Number(pkg.phpPrice ?? pkg.price ?? 0);
+        if (!Number.isFinite(phpPrice) || phpPrice <= 0) {
+            throw HttpErrorFactory.badRequest("该套餐暂不支持现金购买");
+        }
+
+        const config = await this.requireEnabledConfig();
+        const amount = Math.round(phpPrice * 100);
+        const orderNo = `VP${Date.now()}${Math.floor(Math.random() * 1000)}`;
+
+        await this.orderRepository.save(
+            this.orderRepository.create({
+                orderNo,
+                userId,
+                orderType: "vip",
+                vipPackageId: pkg.id,
+                vipDays: pkg.days,
+                coins: 0,
+                amount,
+                phpAmount: amount,
+                currency: "php",
+                channel: "paymongo",
+                promoCode: params.promoCode?.slice(0, 32),
+                status: CoinOrderStatus.PENDING,
+            }),
+        );
+
+        const base = process.env.APP_DOMAIN || "http://localhost:4090";
+        const session = await this.paymongoRequest(config, "POST", "/checkout_sessions", {
+            data: {
+                attributes: {
+                    reference_number: orderNo,
+                    line_items: [
+                        {
+                            name: `VIP Membership ${pkg.days} days`,
+                            description: `HelloDrama VIP ${pkg.days} days`,
+                            currency: "PHP",
+                            amount,
+                            quantity: 1,
+                        },
+                    ],
+                    payment_method_types: ["gcash", "maya", "grab_pay", "card", "paylater_grab"],
+                    success_url: absolute(base, config.successUrl || "/"),
+                    cancel_url: absolute(base, config.cancelUrl || "/"),
+                },
+            },
+        }).catch((err) => {
+            this.logger.error(`paymongo vip session failed: ${err.message}`);
+            throw HttpErrorFactory.badRequest(`PayMongo 下单失败: ${err.message}`);
+        });
+
+        await this.orderRepository.update({ orderNo }, { sessionId: session?.data?.id });
+
+        const checkoutUrl =
+            session?.data?.attributes?.checkout_url ?? session?.data?.attributes?.redirect?.checkout_url;
+        if (!checkoutUrl) {
+            throw HttpErrorFactory.badRequest("PayMongo 未返回收银台地址");
+        }
+        return { orderNo, checkoutUrl };
+    }
+
+    private vipPackageRepository() {
+        return this.dataSource.getRepository(VipPackage);
     }
 
     // ---------------- webhook ----------------

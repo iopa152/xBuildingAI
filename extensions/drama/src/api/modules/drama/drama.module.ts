@@ -7,11 +7,12 @@ import { Episode } from "../../db/entities/episode.entity";
 import { DramaController } from "./controllers/console/drama.controller";
 import { DramaWebController } from "./controllers/web/drama.web.controller";
 import { DramaService } from "./services/drama.service";
+import { RecommendService } from "./services/recommend.service";
 
 @Module({
     imports: [TypeOrmModule.forFeature([Drama, DramaCategory, Episode])],
     controllers: [DramaController, DramaWebController],
-    providers: [DramaService],
+    providers: [DramaService, RecommendService],
     exports: [DramaService],
 })
 export class DramaModule {}
