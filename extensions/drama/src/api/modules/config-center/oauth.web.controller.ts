@@ -26,8 +26,15 @@ export class OauthWebController extends BaseController {
         @Headers("host") host?: string,
     ) {
         const base = forwardedHost ? `https://${forwardedHost}` : `http://${host ?? "localhost:4090"}`;
-        const url = await this.oauthService.redirectUrl(provider, base);
-        return res.redirect(302, url);
+        try {
+            const url = await this.oauthService.redirectUrl(provider, base);
+            return res.redirect(302, url);
+        } catch (err) {
+            // 未配置/停用：跳回登录页带错误提示，避免用户点了没反应
+            const h5 = process.env.H5_BASE_URL || "http://localhost:5180";
+            const message = encodeURIComponent((err as Error).message ?? "登录失败");
+            return res.redirect(302, `${h5}/#/pagesUser/login/login?error=${message}`);
+        }
     }
 
     @Get(":provider/callback")
@@ -54,7 +61,7 @@ export class OauthWebController extends BaseController {
         } catch (err) {
             const h5 = process.env.H5_BASE_URL || "http://localhost:5180";
             const message = encodeURIComponent((err as Error).message ?? "登录失败");
-            return res.redirect(302, `${h5}/#/pages/login/login?error=${message}`);
+            return res.redirect(302, `${h5}/#/pagesUser/login/login?error=${message}`);
         }
     }
 }
