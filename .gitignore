@@ -71,3 +71,9 @@ extensions/*
 !extensions/simple-blog/.output
 extensions/simple-blog/dist
 releases
+
+# local runtime artifacts (not source)
+data/
+public/web/extensions/
+storage/static/covers/
+storage/static/videos/
