@@ -1,3 +1,10 @@
+<blockquote>
+<p><strong>本分支（<code>feat/drama-extension</code>）是「番茄短剧 Tomato Dramas」海外短剧系统的后端定制。</strong><br />
+在 xBuildingAI 的基础上新增 <code>extensions/drama</code> 扩展，提供：短剧/分集/分类管理、VIP 与金币体系、海外支付（Stripe / Airwallex / PayMongo）、分销返佣、签到与任务、多语言、LightFM 个性化推荐接入、运营后台（React）与 H5/App 业务接口。<br />
+系统总览与部署说明：<a href="https://github.com/iopa152/hellodrama-ops/blob/main/help.md">hellodrama-ops/help.md</a>　·　客户端：<a href="https://github.com/iopa152/hellodrama-h5">hellodrama-h5</a> / <a href="https://github.com/iopa152/hellodrama-apk">hellodrama-apk</a>　·　推荐：<a href="https://github.com/iopa152/hellodrama-rec">hellodrama-rec</a><br />
+⚠️ 扩展代码位于 <code>extensions/drama/src</code>，运行时加载的是 <code>extensions/drama/build</code>，改完需 <code>pnpm --filter drama build:api</code> 并重启 API。</p>
+</blockquote>
+
 <p align="center">
   <a href="https://www.buildingai.cc/" target="_blank"><img src="./assets/banner.png" width="100%" alt="BuildingAI Banner" /></a>
 </p>
