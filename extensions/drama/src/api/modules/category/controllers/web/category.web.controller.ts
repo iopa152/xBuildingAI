@@ -1,14 +1,16 @@
 import { BaseController } from "@buildingai/base";
 import { ExtensionWebController } from "@buildingai/core/decorators";
 import { Public } from "@buildingai/decorators/public.decorator";
-import { Get, Query } from "@nestjs/common";
+import { Get, Query, UseInterceptors } from "@nestjs/common";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { CategoryService } from "../../services/category.service";
 
 /**
  * Drama category (web / H5)
  */
 @ExtensionWebController("category")
+@UseInterceptors(MediaUrlInterceptor)
 export class CategoryWebController extends BaseController {
     constructor(private readonly categoryService: CategoryService) {
         super();

@@ -2,8 +2,9 @@ import { BaseController } from "@buildingai/base";
 import { ExtensionWebController } from "@buildingai/core/decorators";
 import { Public } from "@buildingai/decorators/public.decorator";
 import { UUIDValidationPipe } from "@buildingai/pipe/param-validate.pipe";
-import { Get, Param, Query } from "@nestjs/common";
+import { Get, Param, Query, UseInterceptors } from "@nestjs/common";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { QueryDramaDto } from "../../dto";
 import { DramaService } from "../../services/drama.service";
 import { RecommendService } from "../../services/recommend.service";
@@ -12,6 +13,7 @@ import { RecommendService } from "../../services/recommend.service";
  * Drama (web / H5)
  */
 @ExtensionWebController("drama")
+@UseInterceptors(MediaUrlInterceptor)
 export class DramaWebController extends BaseController {
     constructor(
         private readonly dramaService: DramaService,

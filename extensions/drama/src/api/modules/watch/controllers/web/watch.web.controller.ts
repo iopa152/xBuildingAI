@@ -4,7 +4,7 @@ import { type UserPlayground } from "@buildingai/db";
 import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
 import { UUIDValidationPipe } from "@buildingai/pipe/param-validate.pipe";
-import { Body, Delete, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Delete, Get, Param, Post, Query, UseInterceptors } from "@nestjs/common";
 
 import {
     CreateCommentDto,
@@ -13,12 +13,14 @@ import {
     ToggleFavoriteDto,
     ToggleLikeDto,
 } from "../../dto";
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { WatchService } from "../../services/watch.service";
 
 /**
  * Watch domain (web / H5)
  */
 @ExtensionWebController("watch")
+@UseInterceptors(MediaUrlInterceptor)
 export class WatchWebController extends BaseController {
     constructor(private readonly watchService: WatchService) {
         super();

@@ -4,9 +4,10 @@ import { type UserPlayground } from "@buildingai/db";
 import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
 import { HttpErrorFactory } from "@buildingai/errors";
-import { Body, Get, Headers, Post, Query, Req } from "@nestjs/common";
+import { Body, Get, Headers, Post, Query, Req, UseInterceptors } from "@nestjs/common";
 import type { Request } from "express";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { CreateCoinOrderDto } from "../../dto";
 import { DistributionService } from "../../../config-center/distribution.service";
 import { PaymongoService } from "../../services/paymongo.service";
@@ -16,6 +17,7 @@ import { PayService } from "../../services/pay.service";
  * Coin payment (web / H5)
  */
 @ExtensionWebController("pay")
+@UseInterceptors(MediaUrlInterceptor)
 export class PayWebController extends BaseController {
     constructor(
         private readonly payService: PayService,

@@ -116,4 +116,26 @@ export class ConfigCenterWebController extends BaseController {
     customerService() {
         return this.service.customerService();
     }
+
+    /**
+     * 短剧内容源开关（客户端启动读取）
+     * GET /drama/api/config-center/content-source
+     * → { provider: "csj", enabled: boolean, configured: boolean, appId, sdkVersion }
+     */
+    @Get("content-source")
+    @Public()
+    contentSource() {
+        return this.service.contentSource();
+    }
+
+    /**
+     * 激励视频策略（客户端读取）
+     * GET /drama/api/config-center/ad-policy
+     * → { enabled, everyN, randomMax, codeId, rewardName }
+     */
+    @Get("ad-policy")
+    @Public()
+    adPolicy() {
+        return this.service.adPolicy();
+    }
 }

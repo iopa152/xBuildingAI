@@ -3,14 +3,16 @@ import { ExtensionWebController } from "@buildingai/core/decorators";
 import { type UserPlayground } from "@buildingai/db";
 import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
-import { Body, Get, Post } from "@nestjs/common";
+import { Body, Get, Post, UseInterceptors } from "@nestjs/common";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { TaskService } from "../../services/task.service";
 
 /**
  * Check-in & tasks (web / H5)
  */
 @ExtensionWebController("task")
+@UseInterceptors(MediaUrlInterceptor)
 export class TaskWebController extends BaseController {
     constructor(private readonly taskService: TaskService) {
         super();

@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
+import { APP_INTERCEPTOR } from "@nestjs/core";
 
+import { MediaUrlInterceptor } from "../common/media-url.interceptor";
 import { BannerModule } from "./banner/banner.module";
 import { CategoryModule } from "./category/category.module";
 import { ConfigCenterModule } from "./config-center/config-center.module";
@@ -42,6 +44,7 @@ import { WatchModule } from "./watch/watch.module";
         OpsModule,
         SystemModule,
     ],
+    providers: [{ provide: APP_INTERCEPTOR, useClass: MediaUrlInterceptor }],
     exports: [
         CategoryModule,
         DramaModule,

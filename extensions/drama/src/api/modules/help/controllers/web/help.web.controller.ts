@@ -3,9 +3,10 @@ import { ExtensionWebController } from "@buildingai/core/decorators";
 import { type UserPlayground } from "@buildingai/db";
 import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
-import { Body, Get, Post, Query } from "@nestjs/common";
+import { Body, Get, Post, Query, UseInterceptors } from "@nestjs/common";
 import { IsInt, IsOptional, IsString, Length, Max, Min } from "class-validator";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { HelpService } from "../../services/help.service";
 
 export class SubmitFeedbackDto {
@@ -37,6 +38,7 @@ export class ApplyWithdrawalDto {
  * Help center + withdrawal (web / H5)
  */
 @ExtensionWebController("help")
+@UseInterceptors(MediaUrlInterceptor)
 export class HelpWebController extends BaseController {
     constructor(private readonly helpService: HelpService) {
         super();

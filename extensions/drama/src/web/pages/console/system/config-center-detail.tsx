@@ -138,6 +138,30 @@ const SCHEMAS: Record<string, { label: string; fields: FieldDef[] }> = {
             { key: "decayDays", label: "半衰期(天)", type: "number", hint: "按剧目更新时间做时间衰减，0 为不衰减" },
         ],
     },
+    "ad_policy:rewarded": {
+        label: "激励视频策略",
+        fields: [
+            { key: "everyN", label: "基础间隔（集）", type: "number", placeholder: "5", required: true, hint: "每看 N 集弹一次激励视频" },
+            { key: "randomMax", label: "随机抖动上限（集）", type: "number", placeholder: "0", hint: "实际间隔 = everyN + rand(0..randomMax)，0 表示固定间隔" },
+            { key: "appId", label: "穿山甲应用 ID", placeholder: "5xxxxxx", hint: "激励视频所用应用 ID（与内容源可不同）" },
+            { key: "codeId", label: "激励视频代码位 ID", placeholder: "9xxxxxxx", hint: "穿山甲后台创建的激励视频代码位；留空则回落弹窗" },
+            { key: "rewardName", label: "奖励标识", placeholder: "unlock", hint: "仅用于埋点/校验" },
+        ],
+    },
+    "content_source:self": {
+        label: "自有上传（后端）",
+        fields: [
+            { key: "note", label: "备注", placeholder: "默认来源", hint: "启用后 App 只使用后台自己上传的剧集与分集" },
+        ],
+    },
+    "content_source:csj": {
+        label: "穿山甲内容 SDK（短剧）",
+        fields: [
+            { key: "appId", label: "穿山甲应用 ID", placeholder: "5xxxxxx", hint: "穿山甲后台 → 应用 → 应用 ID，客户端初始化内容 SDK 时使用" },
+            { key: "sdkVersion", label: "内容 SDK 版本", placeholder: "7.8.1.4", hint: "与 APK 里接入的 aar 版本保持一致，便于排查" },
+            { key: "note", label: "备注", placeholder: "如：仅东南亚投放启用", hint: "仅后台可见" },
+        ],
+    },
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -148,6 +172,8 @@ const CATEGORY_LABEL: Record<string, string> = {
     oauth: "三方登录",
     distribution: "分销配置",
     heat: "短剧热度",
+    content_source: "内容源",
+    ad_policy: "广告策略",
 };
 
 export function ConfigCenterDetailPage({ category }: { category: string }) {
@@ -248,6 +274,8 @@ export function ConfigCenterDetailPage({ category }: { category: string }) {
                             {category === "oauth" && "OAuth 三方登录服务配置"}
                             {category === "distribution" && "邀请码、三级分销返积分与提现配置"}
                             {category === "heat" && "短剧热度算法与标签自动化配置"}
+                            {category === "content_source" && "短剧来源二选一：自有上传（后端）/ 穿山甲内容 SDK（短剧）。同分类只能启用一个"}
+                            {category === "ad_policy" && "激励视频频控：每看 N 集弹一次，支持随机抖动"}
                         </p>
                     </div>
                 </div>

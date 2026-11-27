@@ -1,8 +1,9 @@
 import { BaseController } from "@buildingai/base";
 import { ExtensionWebController } from "@buildingai/core/decorators";
 import { Public } from "@buildingai/decorators/public.decorator";
-import { Get, Query } from "@nestjs/common";
+import { Get, Query, UseInterceptors } from "@nestjs/common";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { QueryEpisodeDto } from "../../dto";
 import { EpisodeService } from "../../services/episode.service";
 
@@ -10,6 +11,7 @@ import { EpisodeService } from "../../services/episode.service";
  * Episode (web / H5)
  */
 @ExtensionWebController("episode")
+@UseInterceptors(MediaUrlInterceptor)
 export class EpisodeWebController extends BaseController {
     constructor(private readonly episodeService: EpisodeService) {
         super();

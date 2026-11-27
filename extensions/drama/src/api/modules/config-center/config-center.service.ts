@@ -26,6 +26,14 @@ export const CONFIG_CATALOG: Record<string, { providers: string[]; label: string
     oauth: { providers: ["google", "facebook", "apple"], label: "三方登录" },
     distribution: { providers: ["rebate"], label: "分销配置" },
     heat: { providers: ["algorithm"], label: "短剧热度" },
+    /**
+     * 短剧内容源（二选一，互斥）：
+     *   self —— 后端自己上传的剧集（默认）
+     *   csj  —— 接入的穿山甲内容 SDK（短剧）
+     */
+    content_source: { providers: ["self", "csj"], label: "内容源" },
+    /** 广告策略：看完 N 集弹激励视频，N 由后台配置并带随机抖动 */
+    ad_policy: { providers: ["rewarded"], label: "广告策略" },
 };
 
 @Injectable()
@@ -547,5 +555,59 @@ export class ConfigCenterService extends BaseService<ThirdPartyConfig> {
             "<li>返佣：" + (rebates[0]?.coins ?? 0) + " 金币 / " + (rebates[0]?.cnt ?? 0) + " 笔</li></ul>";
         await this.mailIfEnabled(to, "HelloDrama 日报 " + yesterday, html);
         this.logger.log("cron: daily report mailed");
+    }
+
+    /**
+     * 激励视频广告策略（客户端读取）：
+     *   everyN      基础间隔，每看 N 集弹一次
+     *   randomMax   随机抖动上限（实际间隔 = everyN + rand(0..randomMax)）
+     *   codeId      穿山甲激励视频代码位（为空时客户端用内置配置）
+     */
+    async adPolicy() {
+        const row = await this.configRepository.findOneBy({
+            category: "ad_policy",
+            provider: "rewarded",
+        });
+        const cfg = (row?.config ?? {}) as Record<string, unknown>;
+        const num = (v: unknown, d: number) => {
+            const n = typeof v === "number" ? v : Number(v);
+            return Number.isFinite(n) && n >= 0 ? Math.floor(n) : d;
+        };
+        return {
+            enabled: row ? row.enabled === true : true,
+            everyN: Math.max(1, num(cfg.everyN, 5)),
+            randomMax: Math.max(0, num(cfg.randomMax, 0)),
+            codeId: typeof cfg.codeId === "string" ? cfg.codeId : "",
+            appId: typeof cfg.appId === "string" ? cfg.appId : "",
+            rewardName: typeof cfg.rewardName === "string" ? cfg.rewardName : "unlock",
+        };
+    }
+
+    /**
+     * 短剧内容源：客户端（APK/H5）启动时读取当前生效的来源。
+     * 两个来源互斥：self（后端自传）/ csj（穿山甲内容 SDK）。
+     * 没有任何配置行时默认 self。
+     */
+    async contentSource() {
+        const rows = await this.configRepository.find({ where: { category: "content_source" } });
+        const selfRow = rows.find((r) => r.provider === "self");
+        const csjRow = rows.find((r) => r.provider === "csj");
+        const csjCfg = (csjRow?.config ?? {}) as Record<string, unknown>;
+
+        let source = "self";
+        if (csjRow?.enabled === true) source = "csj";
+        else if (selfRow?.enabled === true) source = "self";
+
+        return {
+            /** 当前生效来源：self | csj */
+            source,
+            selfEnabled: source === "self",
+            csjEnabled: source === "csj",
+            /** csj 是否具备可用配置（appId 非空） */
+            configured: Boolean(csjCfg.appId),
+            appId: typeof csjCfg.appId === "string" ? csjCfg.appId : "",
+            sdkVersion: typeof csjCfg.sdkVersion === "string" ? csjCfg.sdkVersion : "",
+            remark: csjRow?.remark ?? "",
+        };
     }
 }

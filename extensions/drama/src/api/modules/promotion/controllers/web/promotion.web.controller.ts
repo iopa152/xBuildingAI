@@ -3,15 +3,17 @@ import { ExtensionWebController } from "@buildingai/core/decorators";
 import { type UserPlayground } from "@buildingai/db";
 import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
-import { Param, Get, Post, Body, Res, Req, Query } from "@nestjs/common";
+import { Body, Get, Param, Post, Query, Req, Res, UseInterceptors } from "@nestjs/common";
 import type { Request, Response } from "express";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { PromotionService } from "../../services/promotion.service";
 
 /**
  * Promotion tracking (web / H5)
  */
 @ExtensionWebController("promo")
+@UseInterceptors(MediaUrlInterceptor)
 export class PromotionWebController extends BaseController {
     constructor(private readonly promotionService: PromotionService) {
         super();

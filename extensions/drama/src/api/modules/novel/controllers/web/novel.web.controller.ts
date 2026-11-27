@@ -3,9 +3,10 @@ import { ExtensionWebController } from "@buildingai/core/decorators";
 import { type UserPlayground } from "@buildingai/db";
 import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
-import { Body, Delete, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Delete, Get, Param, Post, Query, UseInterceptors } from "@nestjs/common";
 import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
 
+import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { NovelService } from "../../services/novel.service";
 
 class NovelPurchaseDto {
@@ -35,6 +36,7 @@ class NovelRateDto {
  * Novel reader (H5)
  */
 @ExtensionWebController("novel")
+@UseInterceptors(MediaUrlInterceptor)
 export class NovelWebController extends BaseController {
     constructor(private readonly novelService: NovelService) {
         super();

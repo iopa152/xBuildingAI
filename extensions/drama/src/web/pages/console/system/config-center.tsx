@@ -6,6 +6,7 @@ import { Spinner } from "@buildingai/ui/components/ui/spinner";
 import {
     Banknote,
     Bell,
+    Clapperboard,
     Headphones,
     Mail,
     Share2,
@@ -50,6 +51,16 @@ const CARD_META: Record<
     oauth: { icon: Share2, desc: "OAuth 三方登录服务配置" },
     distribution: { icon: Banknote, desc: "邀请码、三级分销返积分与提现配置" },
     heat: { icon: Sparkles, desc: "短剧热度算法与标签自动化配置" },
+    content_source: {
+        icon: Clapperboard,
+        desc: "短剧来源二选一：自有上传 / 穿山甲内容 SDK（短剧）",
+        route: "/system/config-center/content_source",
+    },
+    ad_policy: {
+        icon: Clapperboard,
+        desc: "激励视频频控：每看 N 集弹一次，N 可配 + 随机抖动",
+        route: "/system/config-center/ad_policy",
+    },
 };
 
 const ORDER = [
@@ -62,6 +73,8 @@ const ORDER = [
     "oauth",
     "distribution",
     "heat",
+    "content_source",
+    "ad_policy",
 ];
 
 const PROVIDER_LABEL: Record<string, string> = {
@@ -83,6 +96,9 @@ const PROVIDER_LABEL: Record<string, string> = {
     apple: "Apple",
     rebate: "返佣配置",
     algorithm: "热度算法",
+    csj: "穿山甲内容 SDK",
+    rewarded: "激励视频",
+    self: "自有上传",
 };
 
 export function ConfigCenterPage() {
