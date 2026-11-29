@@ -4,7 +4,7 @@ import { DataSource, IsNull, Not, Repository } from "@buildingai/db/typeorm";
 import { HttpErrorFactory } from "@buildingai/errors";
 import { ExtensionBillingService } from "@buildingai/extension-sdk";
 import { OpsService } from "../../ops/services/ops.service";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 
 import {
     CheckinRecord,
@@ -19,11 +19,45 @@ import {
 export const CHECKIN_REWARDS = [10, 20, 30, 40, 50, 80, 150];
 
 /**
+ * Tasks bumped together when a user watches a full episode.
+ * Each code has its own target, so one episode advances all of them.
+ */
+export const WATCH_TASK_CODES = [
+    "daily_watch",
+    "daily_watch_5",
+    "daily_watch_10",
+    "daily_watch_20",
+    "daily_watch_50",
+    "daily_watch_minutes",
+];
+
+/**
+ * Default task catalog, mirrored by the APK rewards page.
+ * `first_*` codes are bumped by the watch module; `follow_*` codes are
+ * self-reported by the client (no server-side way to verify a follow).
+ */
+const DEFAULT_TASKS: Array<Partial<TaskConfig>> = [
+    { code: "first_favorite", name: "首次收藏短剧", type: TaskType.ONCE, target: 1, reward: 50, sort: 300, description: "收藏任意一部短剧" },
+    { code: "first_like", name: "首次点赞剧集", type: TaskType.ONCE, target: 1, reward: 50, sort: 290, description: "点赞任意一集" },
+    { code: "first_comment", name: "首次发表评论", type: TaskType.ONCE, target: 1, reward: 50, sort: 280, description: "发表任意一条评论" },
+    { code: "first_rating", name: "首次评分短剧", type: TaskType.ONCE, target: 1, reward: 50, sort: 270, description: "给任意一部短剧评分" },
+    { code: "follow_tiktok", name: "关注TikTok", type: TaskType.ONCE, target: 1, reward: 50, sort: 320, description: "关注官方 TikTok 账号" },
+    { code: "follow_instagram", name: "关注Instagram", type: TaskType.ONCE, target: 1, reward: 50, sort: 310, description: "关注官方 Instagram 账号" },
+    { code: "daily_share", name: "分享给好友", type: TaskType.DAILY, target: 1, reward: 20, sort: 200, description: "每天分享 1 次" },
+    { code: "daily_watch_minutes", name: "观看3分钟", type: TaskType.DAILY, target: 3, reward: 10, sort: 190, description: "每天观看满 3 分钟" },
+    { code: "daily_watch", name: "观看3集", type: TaskType.DAILY, target: 3, reward: 10, sort: 180, description: "每天观看 3 集短剧" },
+    { code: "daily_watch_5", name: "观看5集", type: TaskType.DAILY, target: 5, reward: 15, sort: 170, description: "每天观看 5 集短剧" },
+    { code: "daily_watch_10", name: "观看10集", type: TaskType.DAILY, target: 10, reward: 25, sort: 160, description: "每天观看 10 集短剧" },
+    { code: "daily_watch_20", name: "观看20集", type: TaskType.DAILY, target: 20, reward: 40, sort: 150, description: "每天观看 20 集短剧" },
+    { code: "daily_watch_50", name: "观看50集", type: TaskType.DAILY, target: 50, reward: 80, sort: 140, description: "每天观看 50 集短剧" },
+];
+
+/**
  * Check-in + task progress + reward claiming.
  * All coin grants go through the platform billing service (account log included).
  */
 @Injectable()
-export class TaskService extends BaseService<TaskConfig> {
+export class TaskService extends BaseService<TaskConfig> implements OnModuleInit {
     private readonly logger = new Logger(TaskService.name);
 
     constructor(
@@ -38,6 +72,27 @@ export class TaskService extends BaseService<TaskConfig> {
         private readonly dataSource: DataSource,
     ) {
         super(taskConfigRepository);
+    }
+
+    /**
+     * Ensure the default task catalog exists. Only inserts missing codes so
+     * admin edits (reward / enabled / sort) are never overwritten.
+     */
+    async onModuleInit() {
+        try {
+            const existing = await this.taskConfigRepository.find({ select: ["code"] });
+            const known = new Set(existing.map((c) => c.code));
+            const missing = DEFAULT_TASKS.filter((t) => !known.has(t.code!));
+            if (!missing.length) return;
+            await this.taskConfigRepository.insert(
+                missing.map((t) => this.taskConfigRepository.create({ ...t, status: true })),
+            );
+            this.logger.log(`task catalog seeded: ${missing.map((t) => t.code).join(", ")}`);
+        } catch (err) {
+            this.logger.warn(
+                `task catalog seed skipped: ${err instanceof Error ? err.message : err}`,
+            );
+        }
     }
 
     // ---------------- checkin ----------------
@@ -256,6 +311,51 @@ export class TaskService extends BaseService<TaskConfig> {
     }
 
     /**
+     * Self-reported task (follow_*): the client cannot prove a social follow,
+     * so tapping "go" completes it once and pays out in the same call.
+     */
+    async selfReport(userId: string, code: string) {
+        if (!code.startsWith("follow_")) {
+            throw HttpErrorFactory.badRequest("该任务不支持自助完成");
+        }
+        const config = await this.taskConfigRepository.findOneBy({ code, status: true });
+        if (!config) throw HttpErrorFactory.notFound("任务不存在");
+
+        const existing = await this.taskRecordRepository.findOne({
+            where: { userId, taskCode: code, progressDate: IsNull() as never },
+        });
+        if (existing?.rewardedAt) {
+            throw HttpErrorFactory.badRequest("奖励已领取");
+        }
+
+        return this.dataSource.transaction(async (em) => {
+            if (existing) {
+                await em.update(
+                    TaskRecord,
+                    { id: existing.id },
+                    { progress: config.target, completedAt: existing.completedAt ?? new Date(), rewardedAt: new Date() },
+                );
+            } else {
+                await em.insert(
+                    TaskRecord,
+                    em.create(TaskRecord, {
+                        userId,
+                        taskCode: code,
+                        progress: config.target,
+                        completedAt: new Date(),
+                        rewardedAt: new Date(),
+                    }),
+                );
+            }
+            await this.billingService.addUserPower(
+                { userId, amount: config.reward, remark: `任务奖励 ${config.name}` },
+                em,
+            );
+            return { reward: config.reward };
+        });
+    }
+
+    /**
      * One-time reward for enabling notification permission (+100 coins).
      * Idempotent via a task_record row with a fixed code.
      */
@@ -349,9 +449,10 @@ export class TaskTriggerService {
     constructor(private readonly taskService: TaskService) {}
 
     async onWatched(userId: string, episodeId?: string) {
-        await this.taskService
-            .bumpProgress(userId, "daily_watch", 1, episodeId)
-            .catch((err) => this.swallow(err));
+        // one finished episode advances every watch task (each has its own target)
+        for (const code of WATCH_TASK_CODES) {
+            await this.taskService.bumpProgress(userId, code, 1, episodeId).catch((err) => this.swallow(err));
+        }
     }
 
     async onLiked(userId: string) {

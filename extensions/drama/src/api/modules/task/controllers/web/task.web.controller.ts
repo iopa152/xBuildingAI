@@ -51,6 +51,14 @@ export class TaskWebController extends BaseController {
     }
 
     /**
+     * Self-reported follow tasks (client cannot verify a social follow)
+     */
+    @Post("report")
+    async report(@Playground() user: UserPlayground, @Body("code") code: string) {
+        return this.taskService.selfReport(user.id, code);
+    }
+
+    /**
      * One-time reward for enabling notification permission (+100 coins)
      */
     @Post("notify-reward")
