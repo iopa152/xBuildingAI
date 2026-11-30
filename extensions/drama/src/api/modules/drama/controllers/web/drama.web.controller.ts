@@ -1,13 +1,16 @@
 import { BaseController } from "@buildingai/base";
 import { ExtensionWebController } from "@buildingai/core/decorators";
+import { type UserPlayground } from "@buildingai/db";
+import { Playground } from "@buildingai/decorators/playground.decorator";
 import { Public } from "@buildingai/decorators/public.decorator";
 import { UUIDValidationPipe } from "@buildingai/pipe/param-validate.pipe";
-import { Get, Param, Query, UseInterceptors } from "@nestjs/common";
+import { Body, Get, Param, Post, Query, UseInterceptors } from "@nestjs/common";
 
 import { MediaUrlInterceptor } from "../../../../common/media-url.interceptor";
 import { QueryDramaDto } from "../../dto";
 import { DramaService } from "../../services/drama.service";
 import { RecommendService } from "../../services/recommend.service";
+import { SearchService } from "../../services/search.service";
 
 /**
  * Drama (web / H5)
@@ -18,6 +21,7 @@ export class DramaWebController extends BaseController {
     constructor(
         private readonly dramaService: DramaService,
         private readonly recommendService: RecommendService,
+        private readonly searchService: SearchService,
     ) {
         super();
     }
@@ -74,5 +78,37 @@ export class DramaWebController extends BaseController {
         const drama = await this.dramaService.findDramaById(id);
         await this.dramaService.incrementViewCount(id);
         return drama;
+    }
+
+    /**
+     * Keyword search (logs the query for the hot-search ranking).
+     * Public: guests search too.
+     */
+    @Post("search")
+    @Public()
+    async search(
+        @Body("keyword") keyword: string,
+        @Body("userId") userId?: string,
+        @Body("pageSize") pageSize?: number,
+    ) {
+        const kw = (keyword ?? "").trim();
+        const result = await this.dramaService.list({
+            page: 1,
+            pageSize: Math.min(Math.max(Number(pageSize) || 30, 1), 50),
+            title: kw,
+            order: "heat" as never,
+            status: "published" as never,
+        });
+        await this.searchService.record(kw, userId, result.items.length);
+        return result;
+    }
+
+    /**
+     * Hot search keywords: last 24h volume, ranked descending
+     */
+    @Get("hot-search")
+    @Public()
+    async hotSearch(@Query("limit") limit?: string) {
+        return this.searchService.hot(24, Number(limit) || 10);
     }
 }

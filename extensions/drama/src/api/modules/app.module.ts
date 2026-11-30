@@ -20,6 +20,7 @@ import { VodModule } from "./vod/vod.module";
 import { PromotionModule } from "./promotion/promotion.module";
 import { TaskModule } from "./task/task.module";
 import { UnlockModule } from "./unlock/unlock.module";
+import { WalletModule } from "./wallet/wallet.module";
 import { WatchModule } from "./watch/watch.module";
 
 @Module({
@@ -32,6 +33,7 @@ import { WatchModule } from "./watch/watch.module";
         BannerModule,
         UnlockModule,
         WatchModule,
+        WalletModule,
         TaskModule,
         PromotionModule,
         PayModule,
@@ -52,6 +54,7 @@ import { WatchModule } from "./watch/watch.module";
         BannerModule,
         UnlockModule,
         WatchModule,
+        WalletModule,
         TaskModule,
         PromotionModule,
         PayModule,
